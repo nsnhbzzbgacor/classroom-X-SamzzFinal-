@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Teman Belajar — Classroom + AI Tutor</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fc;--card:#fff;--ink:#151c2b;--soft:#697894;--line:#e2e7f1;
+  --brand:#3d5afe;--brand-d:#2c45cc;--ok:#0f9d63;--warn:#dd8a00;--bad:#dc4436;
+  --r:14px;--ease:cubic-bezier(.22,.61,.36,1);
+}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);
+  color:var(--ink);line-height:1.65;font-size:15.5px;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1,h2,h3,h4{line-height:1.25;font-weight:700}
+.hide{display:none!important}
+a{color:var(--brand)}
+
+/* ---------- login ---------- */
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;overflow:auto;
+  background:linear-gradient(135deg,#26327d,#3d5afe 55%,#6d8bff)}
+.gcard{background:#fff;border-radius:20px;padding:34px 30px;width:min(460px,100%);
+  box-shadow:0 30px 70px -25px rgba(6,14,40,.6);animation:pop .5s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.logo{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:1.5rem;
+  background:linear-gradient(135deg,var(--brand),#7d93ff);margin-bottom:14px}
+.gcard h1{font-size:1.42rem}
+.gcard .sub{color:var(--soft);font-size:.92rem;margin:5px 0 20px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;padding:12px;
+  border:1.5px solid var(--line);border-radius:11px;font-weight:600;font-size:.95rem;background:#fff;
+  transition:.25s var(--ease)}
+.gbtn:hover{background:#f7f9ff;border-color:#c3cfe8;transform:translateY(-2px)}
+.gbtn svg{width:20px;height:20px;flex:none}
+.or{text-align:center;color:var(--soft);font-size:.8rem;margin:15px 0;position:relative}
+.or::before,.or::after{content:'';position:absolute;top:50%;width:36%;height:1px;background:var(--line)}
+.or::before{left:0}.or::after{right:0}
+
+label.f{display:block;margin-bottom:13px;font-size:.8rem;font-weight:600;color:var(--soft)}
+label.f input,label.f select,label.f textarea{width:100%;margin-top:6px;padding:11px 13px;
+  border:1.5px solid var(--line);border-radius:10px;background:#fbfcfe;font-weight:400;color:var(--ink);
+  transition:.25s}
+label.f input:focus,label.f select:focus,label.f textarea:focus{outline:0;border-color:var(--brand);
+  background:#fff;box-shadow:0 0 0 3px rgba(61,90,254,.13)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;
+  border-radius:10px;font-weight:600;font-size:.91rem;background:var(--brand);color:#fff;
+  transition:transform .22s var(--ease),background .22s,opacity .2s}
+.btn:hover{background:var(--brand-d);transform:translateY(-2px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.full{width:100%}
+.btn.ghost{background:#eef1f9;color:var(--ink)}.btn.ghost:hover{background:#e1e7f5}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#0b8151}
+.btn.sm{padding:7px 14px;font-size:.84rem;border-radius:8px}
+.warnbox{margin-top:16px;padding:12px 14px;background:#fff8e6;border:1px solid #ffe1a4;
+  border-radius:10px;font-size:.8rem;color:#79560a;line-height:1.55}
+.okbox{margin-top:14px;padding:12px 14px;background:#e9f8f1;border:1px solid #b6e6d1;
+  border-radius:10px;font-size:.8rem;color:#0a6b46;line-height:1.55}
+
+/* ---------- shell ---------- */
+.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.93);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px min(4vw,24px)}
+.top .logo{width:36px;height:36px;border-radius:10px;font-size:1rem;margin:0;flex:none}
+.top h2{font-size:.98rem}.top .who{font-size:.76rem;color:var(--soft);font-weight:400}
+.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+.spacer{flex:1}
+.wrap{width:min(1120px,95vw);margin:20px auto 70px}
+.tabs{display:flex;gap:5px;background:#e9edf7;padding:5px;border-radius:12px;margin-bottom:18px;overflow-x:auto}
+.tabs button{flex:1;min-width:118px;padding:9px 10px;border-radius:9px;font-size:.86rem;font-weight:600;
+  color:var(--soft);transition:.26s var(--ease);white-space:nowrap}
+.tabs button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px -3px rgba(20,30,60,.25)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:15px}
+.card h3{font-size:1.03rem;margin-bottom:3px}
+.card .hint{font-size:.84rem;color:var(--soft);margin-bottom:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+textarea{resize:vertical;line-height:1.6}
+
+/* ---------- badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;
+  font-size:.73rem;font-weight:700}
+.b-baca{background:#e4eeff;color:#1a4fc4}.b-esai{background:#efe8ff;color:#6533d4}
+.b-mtk{background:#ffeddc;color:#bf6100}.b-pres{background:#ffe7f0;color:#c0175a}
+.b-lain{background:#eaeef6;color:#54607a}.b-ok{background:#e0f6ec;color:#0b7a51}
+.b-warn{background:#fff2d6;color:#926309}.b-bad{background:#ffe6e4;color:#b13328}
+
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:#fff;
+  transition:.26s var(--ease)}
+.task:hover{border-color:#c4cee6;transform:translateX(3px)}
+.task-h{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.task-h strong{font-size:.96rem;flex:1;min-width:170px}
+.task .meta{font-size:.79rem;color:var(--soft);margin-top:4px}
+.task .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:40px 18px;color:var(--soft)}
+.empty .ic{font-size:2.3rem;display:block;margin-bottom:9px;opacity:.5}
+
+/* ---------- chat ---------- */
+.chat{border:1px solid var(--line);border-radius:12px;background:#fbfcff;height:440px;
+  overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:11px 15px;border-radius:14px;font-size:.93rem;line-height:1.68;
+  animation:fade .35s var(--ease);white-space:pre-wrap;word-wrap:break-word}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.msg.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;background:#fff5d9;border:1px solid #ffe1a4;color:#7d5a08;
+  font-size:.83rem;max-width:95%;text-align:center}
+.msg.ai h4{font-size:.9rem;margin:9px 0 5px;color:var(--brand)}
+.msg.ai ul,.msg.ai ol{margin:6px 0 6px 20px}
+.msg.ai li{margin-bottom:4px}
+.msg.ai code{background:#f0f3fa;padding:1px 6px;border-radius:5px;font-size:.88em;
+  font-family:'Consolas',monospace}
+.msg.ai .fx{display:block;background:#f5f8ff;border-left:3px solid var(--brand);padding:8px 12px;
+  margin:7px 0;border-radius:0 7px 7px 0;font-family:'Consolas',monospace;font-size:.89em;white-space:pre-wrap}
+.msg.ai strong{color:#0d1526}
+.typing{display:flex;gap:4px;padding:13px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#b6c0d6;animation:bob 1.3s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.chat-in{display:flex;gap:8px;margin-top:11px}
+.chat-in textarea{flex:1;min-height:48px;max-height:130px;padding:12px 14px;border:1.5px solid var(--line);
+  border-radius:11px;background:#fff;transition:.22s}
+.chat-in textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(61,90,254,.13)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
+.chip{padding:6px 12px;border:1.5px solid var(--line);border-radius:100px;font-size:.81rem;
+  font-weight:600;color:var(--soft);background:#fff;transition:.22s var(--ease)}
+.chip:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-2px)}
+.guard{font-size:.79rem;color:var(--soft);background:#f2f5fb;padding:9px 13px;border-radius:9px;margin-top:9px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:15px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.35rem;color:var(--brand)}
+.stat span{font-size:.74rem;color:var(--soft)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,90px);z-index:60;background:var(--ink);
+  color:#fff;padding:11px 21px;border-radius:100px;font-size:.87rem;box-shadow:0 14px 34px -12px rgba(0,0,0,.5);
+  transition:transform .42s var(--ease);max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.note{font-size:.82rem;color:var(--soft);background:#f3f6fc;padding:10px 13px;border-radius:9px;margin-top:11px}
+.plan{background:#f7faff;border:1px solid #dbe4f8;border-radius:12px;padding:16px;margin-top:12px}
+.plan h4{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--brand);margin-bottom:9px}
+.plan ol,.plan ul{margin-left:18px;margin-bottom:11px}
+.plan li{margin-bottom:6px;font-size:.91rem}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.chk:last-child{border:0}
+.chk .ic{font-size:1rem;flex:none}
+.chk b{display:block;font-size:.91rem}.chk span{font-size:.84rem;color:var(--soft)}
+.ring{width:98px;height:98px;border-radius:50%;flex:none;display:grid;place-items:center}
+.ring i{width:76px;height:76px;border-radius:50%;background:#fff;display:grid;place-items:center;
+  font-size:1.45rem;font-weight:800;font-style:normal}
+.score-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+@media(max-width:680px){.row{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(2,1fr)}
+  .msg{max-width:94%}.chat{height:380px}}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div class="gate" id="gate">
+  <div class="gcard">
+    <div class="logo">🎓</div>
+    <h1>Teman Belajar</h1>
+    <p class="sub">Terhubung ke Google Classroom · AI tutor yang mengajari cara, bukan memberi jawaban.</p>
+
+    <div id="loginArea">
+      <button class="gbtn" id="btnGoogle">
+        <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.7-.4-4H24v7.4h12.7c-.3 2.1-1.6 5.3-4.7 7.4l7.6 5.9c4.5-4.2 7.1-10.3 7.1-16.7z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3.1-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.3 0 20 0 24s1 7.7 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8.3 2.4-6.3 0-11.7-3.7-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        Masuk dengan Google
+      </button>
+      <div class="or">atau</div>
+      <button class="btn ghost full" id="btnDemo">Coba Mode Demo (tanpa login)</button>
+      <div class="warnbox" id="cfgWarn">
+        ⚙️ <b>Belum dikonfigurasi.</b> Tombol Google butuh <b>Client ID</b> dari Google Cloud.
+        Klik <b>Pengaturan</b> di bawah untuk memasukkannya, atau pakai Mode Demo dulu.
+      </div>
+      <p style="text-align:center;margin-top:13px">
+        <button class="btn ghost sm" id="btnCfg">⚙️ Pengaturan API</button>
+      </p>
+    </div>
+
+    <!-- panel konfigurasi -->
+    <div id="cfgArea" class="hide">
+      <h3 style="font-size:1rem;margin-bottom:3px">Pengaturan API</h3>
+      <p class="sub" style="margin-bottom:16px">Disimpan hanya di browser ini (localStorage).</p>
+      <label class="f">Google OAuth Client ID
+        <input type="text" id="cfgClient" placeholder="xxxxx.apps.googleusercontent.com" />
+      </label>
+      <label class="f">Gemini API Key
+        <input type="password" id="cfgGemini" placeholder="AIza..." />
+      </label>
+      <label class="f">Model AI
+        <select id="cfgModel">
+          <option value="gemini-2.0-flash">gemini-2.0-flash (cepat, gratis)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (paling pintar)</option>
+        </select>
+      </label>
+      <button class="btn full" id="cfgSave">Simpan</button>
+      <button class="btn ghost full" style="margin-top:8px" id="cfgBack">Kembali</button>
+      <div class="warnbox">
+        🔐 <b>Penting:</b> API key di aplikasi browser bisa dilihat orang lain lewat DevTools.
+        Batasi key-mu di Google Cloud Console (HTTP referrer + hanya Generative Language API).
+        Untuk pemakaian sekolah yang serius, key sebaiknya disimpan di server.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hide">
+  <div class="top">
+    <div class="logo">🎓</div>
+    <div>
+      <h2>Teman Belajar</h2>
+      <div class="who" id="who"></div>
+    </div>
+    <div class="spacer"></div>
+    <img class="avatar hide" id="ava" alt="" />
+    <button class="btn ghost sm" id="btnOut">Keluar</button>
+  </div>
+
+  <div class="wrap">
+    <div class="tabs">
+      <button class="on" data-t="tugas">📋 Tugas Classroom</button>
+      <button data-t="tutor">🤖 Tanya AI Tutor</button>
+      <button data-t="kerja">✍️ Ruang Kerja</button>
+      <button data-t="cek">✅ Cek Sebelum Kumpul</button>
+    </div>
+
+    <!-- ---- tugas ---- -->
+    <section id="tab-tugas">
+      <div class="stat-grid">
+        <div class="stat"><b id="sKelas">0</b><span>Kelas</span></div>
+        <div class="stat"><b id="sTotal">0</b><span>Tugas</span></div>
+        <div class="stat"><b id="sSiap">0</b><span>Siap kumpul</span></div>
+        <div class="stat"><b id="sDekat">—</b><span>Deadline terdekat</span></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="flex:1;min-width:180px">
+            <h3>Tugas dari Classroom</h3>
+            <p class="hint" style="margin:0" id="srcInfo">—</p>
+          </div>
+          <button class="btn sm" id="btnSync">🔄 Muat Ulang</button>
+          <button class="btn ghost sm" id="btnManual">➕ Manual</button>
+        </div>
+        <div id="manualForm" class="hide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:12px">
+          <label class="f">Judul Tugas<input type="text" id="mJudul" placeholder="Rangkuman Bab 3" /></label>
+          <div class="row">
+            <label class="f">Mata Pelajaran<input type="text" id="mMapel" placeholder="Biologi" /></label>
+            <label class="f">Batas Kumpul<input type="date" id="mDate" /></label>
+          </div>
+          <label class="f">Instruksi<textarea id="mDesk" rows="3" placeholder="Tempel instruksi guru..."></textarea></label>
+          <button class="btn sm" id="mAdd">Tambahkan</button>
+        </div>
+        <div id="listTugas" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ---- tutor ---- -->
+    <section id="tab-tutor" class="hide">
+      <div class="card">
+        <h3>AI Tutor</h3>
+        <p class="hint">Tanya soal yang bikin bingung. AI akan menjelaskan <b>caranya</b> dan
+          <b>trik cepatnya</b> — lalu kamu yang mengerjakan angkanya sendiri.</p>
+        <label class="f">Tugas yang sedang dibahas (opsional)
+          <select id="tutorTask"><option value="">— umum, tidak terkait tugas —</option></select>
+        </label>
+        <div class="chips">
+          <button class="chip" data-q="Aku bingung soal ini, tolong jelaskan konsep dasarnya dulu">😕 Aku bingung</button>
+          <button class="chip" data-q="Apa cara cepat atau trik untuk mengerjakan tipe soal seperti ini?">⚡ Cara cepat</button>
+          <button class="chip" data-q="Tolong beri satu contoh soal serupa lengkap dengan langkah penyelesaiannya">📝 Contoh serupa</button>
+          <button class="chip" data-q="Tolong periksa cara pengerjaanku, apakah langkahnya sudah tepat?">🔍 Cek langkahku</button>
+          <button class="chip" data-q="Apa kesalahan yang paling sering terjadi di soal tipe ini?">⚠️ Jebakan umum</button>
+          <button class="chip" data-q="Buatkan 3 soal latihan mirip ini supaya aku bisa berlatih">🎯 Beri latihan</button>
+        </div>
+        <div class="chat" id="chat"></div>
+        <div class="chat-in">
+          <textarea id="chatIn" rows="1" placeholder="Tulis soal atau pertanyaanmu... (Enter kirim, Shift+Enter baris baru)"></textarea>
+          <button class="btn" id="btnSend">Kirim</button>
+        </div>
+        <div class="guard">
+          🛡️ AI ini diatur untuk <b>tidak</b> menuliskan jawaban akhir tugasmu. Ia menjelaskan
+          konsep, langkah, trik cepat, dan contoh soal serupa — supaya kamu bisa mengerjakan sendiri.
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- kerja ---- -->
+    <section id="tab-kerja" class="hide">
+      <div class="card">
+        <h3>Ruang Kerja</h3>
+        <p class="hint">Pilih tugas, baca panduannya, tulis jawabanmu sendiri.</p>
+        <label class="f">Pilih Tugas<select id="pilihTugas"></select></label>
+        <div id="panduan"></div>
+        <label class="f" style="margin-top:14px">Tulisan Kamu
+          <textarea id="draft" rows="13" placeholder="Mulai menulis di sini..."></textarea>
+        </label>
+        <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn ok sm" id="btnSimpan">💾 Simpan</button>
+          <button class="btn ghost sm" id="btnKeTutor">🤖 Tanyakan ke AI Tutor</button>
+          <span class="who" id="wc">0 kata</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- cek ---- -->
+    <section id="tab-cek" class="hide">
+      <div class="card">
+        <h3>Cek Sebelum Kumpul</h3>
+        <p class="hint">Periksa kualitas pekerjaanmu sebelum diserahkan ke guru.</p>
+        <label class="f">Pilih Tugas<select id="pilihCek"></select></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btnCek">✅ Periksa Otomatis</button>
+          <button class="btn ghost" id="btnCekAI">🤖 Minta Masukan AI</button>
+        </div>
+        <div id="hasilCek"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={u:'tb2_user',t:'tb2_tasks',c:'tb2_cfg'};
+let user=null,tasks=[],cfg={client:'',gemini:'',model:'gemini-2.0-flash'},token=null,demo=false,chatLog=[];
+
+const save=()=>localStorage.setItem(LS.t,JSON.stringify(tasks));
+const saveCfg=()=>localStorage.setItem(LS.c,JSON.stringify(cfg));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('show'),3200);};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const words=s=>(s||'').trim().split(/\s+/).filter(Boolean).length;
+
+/* ============ deteksi jenis tugas ============ */
+const TIPE={
+ baca:{n:'Tugas Baca',c:'b-baca',k:['baca','bacalah','membaca','rangkum','rangkuman','ringkas','ringkasan',
+  'resume','simpulkan','kesimpulan','bab','halaman','artikel','buku','teks','wacana','literasi']},
+ esai:{n:'Esai / Karangan',c:'b-esai',k:['esai','essay','karangan','tulislah','tuliskan','uraikan','jelaskan',
+  'argumen','opini','pendapat','analisis','paragraf','makalah','laporan','cerita','deskripsikan','bahas']},
+ mtk:{n:'Hitungan',c:'b-mtk',k:['hitung','hitunglah','soal','rumus','persamaan','matematika','fisika','kimia',
+  'luas','volume','selesaikan','tentukan','grafik','statistik','akar','integral','turunan','vektor']},
+ pres:{n:'Presentasi',c:'b-pres',k:['presentasi','ppt','powerpoint','slide','poster','infografis','video',
+  'kelompok','diskusi','tampilkan','peragakan']}
+};
+function deteksi(t){t=(t||'').toLowerCase();let b='lain',s=0;
+  for(const[i,v]of Object.entries(TIPE)){const n=v.k.reduce((a,k)=>a+(t.includes(k)?1:0),0);
+    if(n>s){s=n;b=i;}}return s?b:'lain';}
+const tNama=i=>TIPE[i]?TIPE[i].n:'Lainnya',tCls=i=>TIPE[i]?TIPE[i].c:'b-lain';
+const STOP=new Set(['yang','dan','dari','untuk','pada','dengan','ini','itu','atau','adalah','dalam','akan',
+ 'tidak','bisa','dapat','oleh','serta','juga','agar','sebagai','tentang','anda','kamu','kalian','harus',
+ 'kalau','jika','maka','tersebut','secara','lebih','sudah','buat','saja','para','antara','setiap','sebuah']);
+function kunci(t,n=8){const f={};(t||'').toLowerCase().replace(/[^a-z\u00C0-\u017F\s]/g,' ').split(/\s+/)
+  .filter(w=>w.length>4&&!STOP.has(w)).forEach(w=>f[w]=(f[w]||0)+1);
+  return Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]);}
+
+/* ============ konfigurasi ============ */
+try{const c=JSON.parse(localStorage.getItem(LS.c));if(c)cfg={...cfg,...c};}catch(e){}
+$('#btnCfg').onclick=()=>{$('#loginArea').classList.add('hide');$('#cfgArea').classList.remove('hide');
+  $('#cfgClient').value=cfg.client;$('#cfgGemini').value=cfg.gemini;$('#cfgModel').value=cfg.model;};
+$('#cfgBack').onclick=()=>{$('#cfgArea').classList.add('hide');$('#loginArea').classList.remove('hide');cekCfg();};
+$('#cfgSave').onclick=()=>{
+  cfg.client=$('#cfgClient').value.trim();cfg.gemini=$('#cfgGemini').value.trim();
+  cfg.model=$('#cfgModel').value;saveCfg();toast('Pengaturan tersimpan');
+  $('#cfgArea').classList.add('hide');$('#loginArea').classList.remove('hide');cekCfg();};
+function cekCfg(){
+  const w=$('#cfgWarn');
+  if(cfg.client&&cfg.gemini){w.className='okbox';
+    w.innerHTML='✅ <b>Siap.</b> Client ID dan Gemini key sudah terpasang.';}
+  else if(cfg.client){w.className='warnbox';
+    w.innerHTML='⚠️ Client ID sudah ada, tapi <b>Gemini key belum</b> — AI Tutor belum bisa dipakai.';}
+  else{w.className='warnbox';
+    w.innerHTML='⚙️ <b>Belum dikonfigurasi.</b> Tombol Google butuh <b>Client ID</b>. Klik Pengaturan, atau pakai Mode Demo.';}
+}
+cekCfg();
+
+/* ============ LOGIN GOOGLE ============ */
+const SCOPES=['https://www.googleapis.com/auth/classroom.courses.readonly',
+ 'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+ 'https://www.googleapis.com/auth/classroom.student-submissions.me.readonly',
+ 'openid','email','profile'].join(' ');
+
+$('#btnGoogle').onclick=()=>{
+  if(!cfg.client){toast('Isi Client ID dulu di Pengaturan');$('#btnCfg').click();return;}
+  if(!window.google||!google.accounts){toast('Skrip Google belum termuat. Cek koneksi internet.');return;}
+  try{
+    const tc=google.accounts.oauth2.initTokenClient({
+      client_id:cfg.client,scope:SCOPES,
+      callback:async r=>{
+        if(r.error){toast('Login gagal: '+r.error);return;}
+        token=r.access_token;
+        try{
+          const p=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',
+            {headers:{Authorization:'Bearer '+token}}).then(x=>x.json());
+          user={nama:p.name||'Murid',email:p.email||'',foto:p.picture||'',demo:false};
+        }catch(e){user={nama:'Murid',email:'',foto:'',demo:false};}
+        localStorage.setItem(LS.u,JSON.stringify(user));
+        masuk();syncClassroom();
+      }});
+    tc.requestAccessToken();
+  }catch(e){toast('Gagal memulai login: '+e.message);}
+};
+$('#btnDemo').onclick=()=>{
+  demo=true;user={nama:'Murid Demo',email:'demo@contoh.sch.id',foto:'',demo:true};
+  localStorage.setItem(LS.u,JSON.stringify(user));
+  if(!tasks.length)tasks=dataDemo();save();
+  masuk();toast('Mode demo — data contoh dimuat');
+};
+function dataDemo(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
+  return[
+   {id:1,judul:'Rangkuman Bab 3 — Sistem Pencernaan',mapel:'Biologi',due:d(2),
+    desk:'Bacalah bab 3 buku paket halaman 45-62 tentang sistem pencernaan manusia. Buat rangkuman satu halaman yang menjelaskan fungsi setiap organ dan enzim yang terlibat.',
+    tipe:'baca',draft:'',status:'baru'},
+   {id:2,judul:'Soal Limit Fungsi Aljabar',mapel:'Matematika',due:d(4),
+    desk:'Kerjakan soal nomor 1-10 halaman 88. Hitunglah nilai limit dari setiap fungsi aljabar berikut. Tuliskan langkah pengerjaan secara lengkap.',
+    tipe:'mtk',draft:'',status:'baru'},
+   {id:3,judul:'Esai: Dampak Media Sosial bagi Remaja',mapel:'Bahasa Indonesia',due:d(6),
+    desk:'Tulislah esai argumentatif minimal 500 kata tentang dampak media sosial bagi remaja. Sertakan pendapatmu dan bukti pendukung.',
+    tipe:'esai',draft:'',status:'baru'}];
+}
+function masuk(){
+  $('#gate').classList.add('hide');$('#app').classList.remove('hide');
+  $('#who').textContent=user.email||'mode demo';
+  if(user.foto){$('#ava').src=user.foto;$('#ava').classList.remove('hide');}
+  $('#srcInfo').textContent=user.demo?'Mode demo — data contoh':
+    (token?'Tersinkron dari Google Classroom':'Login tersimpan — klik Muat Ulang untuk sinkron');
+  render();isiDropdown();sapa();
+}
+$('#btnOut').onclick=()=>{if(!confirm('Keluar? Tugas tetap tersimpan di perangkat ini.'))return;
+  localStorage.removeItem(LS.u);token=null;location.reload();};
+
+/* ============ SYNC CLASSROOM ============ */
+async function api(url){
+  const r=await fetch(url,{headers:{Authorization:'Bearer '+token}});
+  if(r.status===401||r.status===403){throw new Error('Izin ditolak / sesi habis. Coba login ulang.');}
+  if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,120));}
+  return r.json();
+}
+async function syncClassroom(){
+  if(demo||!token){toast(demo?'Mode demo tidak tersambung Classroom':'Login Google dulu');return;}
+  const b=$('#btnSync');b.disabled=true;b.innerHTML='<span class="spin"></span> Memuat...';
+  try{
+    const cs=await api('https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=50');
+    const courses=cs.courses||[];
+    $('#sKelas').textContent=courses.length;
+    let masuk=0;
+    for(const c of courses){
+      let cw;
+      try{cw=await api(`https://classroom.googleapis.com/v1/courses/${c.id}/courseWork?pageSize=40`);}
+      catch(e){continue;}
+      for(const w of (cw.courseWork||[])){
+        if(tasks.some(t=>t.gid===w.id))continue;
+        let due='';
+        if(w.dueDate)due=`${w.dueDate.year}-${String(w.dueDate.month).padStart(2,'0')}-${String(w.dueDate.day).padStart(2,'0')}`;
+        const desk=w.description||'';
+        tasks.push({id:Date.now()+Math.random(),gid:w.id,judul:w.title||'(tanpa judul)',
+          mapel:c.name||'',due,desk,tipe:deteksi((w.title||'')+' '+desk),draft:'',status:'baru',
+          link:w.alternateLink||''});
+        masuk++;
+      }
+    }
+    save();render();isiDropdown();
+    $('#srcInfo').textContent=`Tersinkron · ${courses.length} kelas · ${new Date().toLocaleTimeString('id-ID')}`;
+    toast(masuk?`${masuk} tugas baru dimuat`:'Sudah paling baru');
+  }catch(e){
+    toast('Gagal: '+e.message);
+    $('#srcInfo').textContent='Gagal sinkron — '+e.message.slice(0,60);
+  }finally{b.disabled=false;b.innerHTML='🔄 Muat Ulang';}
+}
+$('#btnSync').onclick=syncClassroom;
+$('#btnManual').onclick=()=>$('#manualForm').classList.toggle('hide');
+$('#mAdd').onclick=()=>{
+  const j=$('#mJudul').value.trim(),d=$('#mDesk').value.trim();
+  if(!j&&!d){toast('Isi judul atau instruksi');return;}
+  tasks.push({id:Date.now(),judul:j||'(tanpa judul)',mapel:$('#mMapel').value.trim(),
+    due:$('#mDate').value,desk:d,tipe:deteksi(j+' '+d),draft:'',status:'baru'});
+  save();render();isiDropdown();
+  $('#mJudul').value=$('#mMapel').value=$('#mDate').value=$('#mDesk').value='';
+  $('#manualForm').classList.add('hide');toast('Tugas ditambahkan');
+};
+
+/* ============ TABS ============ */
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+  $$('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  ['tugas','tutor','kerja','cek'].forEach(t=>$('#tab-'+t).classList.toggle('hide',t!==b.dataset.t));
+});
+const goTab=i=>$$('.tabs button')[i].click();
+
+/* ============ RENDER ============ */
+function render(){
+  const L=$('#listTugas');
+  if(!tasks.length){L.innerHTML=`<div class="empty"><span class="ic">📭</span>Belum ada tugas.<br>
+    Klik <b>Muat Ulang</b> untuk ambil dari Classroom, atau <b>Manual</b> untuk menambah sendiri.</div>`;}
+  else{
+    const u=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+    L.innerHTML=u.map(t=>{
+      const w=words(t.draft);
+      const st=t.status==='siap'?'<span class="badge b-ok">Siap kumpul</span>':
+        w>0?'<span class="badge b-warn">Dikerjakan</span>':'<span class="badge b-lain">Belum mulai</span>';
+      let s='';
+      if(t.due){const d=Math.ceil((new Date(t.due)-new Date().setHours(0,0,0,0))/864e5);
+        s=d<0?`<span class="badge b-bad">Lewat ${-d}h</span>`:d===0?'<span class="badge b-bad">Hari ini!</span>':
+          d<=2?`<span class="badge b-bad">${d} hari lagi</span>`:`<span class="badge b-lain">${d} hari lagi</span>`;}
+      return `<div class="task"><div class="task-h"><strong>${esc(t.judul)}</strong>
+        <span class="badge ${tCls(t.tipe)}">${esc(tNama(t.tipe))}</span>${st}${s}</div>
+        <div class="meta">${esc(t.mapel||'Umum')}${t.due?' · Kumpul '+esc(t.due):''} · ${w} kata</div>
+        <div class="acts">
+          <button class="btn sm" data-go="${t.id}">✍️ Kerjakan</button>
+          <button class="btn ghost sm" data-ai="${t.id}">🤖 Tanya AI</button>
+          <button class="btn ghost sm" data-cek="${t.id}">✅ Cek</button>
+          ${t.link?`<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">↗ Classroom</a>`:''}
+          <button class="btn ghost sm" data-del="${t.id}">🗑️</button>
+        </div></div>`;}).join('');
+  }
+  $('#sTotal').textContent=tasks.length;
+  $('#sSiap').textContent=tasks.filter(t=>t.status==='siap').length;
+  const dl=tasks.filter(t=>t.due).map(t=>t.due).sort();
+  $('#sDekat').textContent=dl.length?dl[0].slice(5):'—';
+  if(demo)$('#sKelas').textContent=new Set(tasks.map(t=>t.mapel)).size;
+
+  L.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{goTab(2);$('#pilihTugas').value=b.dataset.go;muatKerja();});
+  L.querySelectorAll('[data-cek]').forEach(b=>b.onclick=()=>{goTab(3);$('#pilihCek').value=b.dataset.cek;});
+  L.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{goTab(1);$('#tutorTask').value=b.dataset.ai;sapa(true);});
+  L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Hapus tugas ini?'))return;
+    tasks=tasks.filter(x=>x.id!=b.dataset.del);save();render();isiDropdown();});
+}
+function isiDropdown(){
+  const o=tasks.map(t=>`<option value="${t.id}">${esc(t.judul)}</option>`).join('');
+  const a=$('#pilihTugas'),b=$('#pilihCek'),c=$('#tutorTask');
+  const va=a.value,vb=b.value,vc=c.value;
+  a.innerHTML=o||'<option value="">— belum ada tugas —</option>';
+  b.innerHTML=o||'<option value="">— belum ada tugas —</option>';
+  c.innerHTML='<option value="">— umum, tidak terkait tugas —</option>'+o;
+  if(va)a.value=va;if(vb)b.value=vb;if(vc)c.value=vc;
+  muatKerja();
+}
+
+/* ============ PANDUAN ============ */
+const PAND={
+ baca:['Baca sekilas 5 menit: judul, subjudul, gambar.','Baca teliti sambil catat 5-7 poin penting.',
+  'Tandai istilah asing, cari artinya.','Tutup buku, ceritakan ulang dengan bahasamu.',
+  'Baru tulis rangkuman dari ingatan — bukan menyalin.'],
+ esai:['Pahami kata perintah: "jelaskan" beda dengan "bandingkan".','Buat kerangka: pembuka → 2-3 poin → penutup.',
+  'Kumpulkan bukti untuk tiap poin.','Tulis draf kasar tanpa mengedit.','Baca ulang besoknya, baru rapikan.'],
+ mtk:['Tulis apa yang DIKETAHUI dan DITANYA.','Tentukan rumus/konsep yang cocok.',
+  'Kerjakan langkah demi langkah, jangan loncat.','Periksa satuan dan kewajaran hasil.',
+  'Coba ulang soal serupa tanpa lihat catatan.'],
+ pres:['Tentukan satu pesan utama.','Alur: pembuka menarik → isi 3 bagian → penutup.',
+  'Maksimal 6 baris teks per slide.','Siapkan catatan, jangan baca slide.','Latihan bicara 2x sambil hitung waktu.'],
+ lain:['Baca instruksi 2x, garis bawahi kata perintah.','Pecah jadi 3-4 langkah kecil.',
+  'Kerjakan yang paling mudah dulu.','Sisakan waktu untuk periksa ulang.']
+};
+function muatKerja(){
+  const t=tasks.find(x=>x.id==$('#pilihTugas').value);
+  if(!t){$('#panduan').innerHTML='';$('#draft').value='';hitungKata();return;}
+  const k=kunci(t.desk,6);
+  $('#panduan').innerHTML=`<div class="plan">
+    <h4>Langkah Pengerjaan — ${esc(tNama(t.tipe))}</h4>
+    <ol>${(PAND[t.tipe]||PAND.lain).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    ${t.tipe==='baca'?`<div class="note" style="background:#fff8e6;color:#79560a">
+      📖 Ini <b>tugas baca</b>. Yang penting bukan tulisannya, tapi kamu benar-benar paham isinya.</div>`:''}
+    ${k.length?`<h4 style="margin-top:11px">Kata Kunci Instruksi</h4>
+      <p>${k.map(x=>`<span class="badge b-lain" style="margin:2px">${esc(x)}</span>`).join('')}</p>`:''}
+  </div>`;
+  $('#draft').value=t.draft||'';hitungKata();
+}
+$('#pilihTugas').onchange=muatKerja;
+const hitungKata=()=>$('#wc').textContent=words($('#draft').value)+' kata';
+$('#draft').oninput=hitungKata;
+$('#btnSimpan').onclick=()=>{const t=tasks.find(x=>x.id==$('#pilihTugas').value);
+  if(!t){toast('Pilih tugas dulu');return;}t.draft=$('#draft').value;save();render();toast('Tersimpan');};
+$('#btnKeTutor').onclick=()=>{goTab(1);$('#tutorTask').value=$('#pilihTugas').value;sapa(true);};
+
+/* ============ AI TUTOR ============ */
+const SYS=`Kamu adalah "Teman Belajar", tutor AI untuk pelajar SMP/SMA di Indonesia.
+
+ATURAN PALING PENTING — JANGAN DILANGGAR:
+1. JANGAN PERNAH menuliskan jawaban akhir / hasil jadi untuk tugas yang sedang dinilai.
+   Jangan menulis esai, rangkuman, atau paragraf yang bisa langsung disalin murid.
+2. Kalau murid meminta "kerjakan saja", "langsung jawabannya", atau menempel soal tugas
+   dan minta hasil jadi — TOLAK dengan ramah, lalu tawarkan: penjelasan konsep,
+   langkah pengerjaan, atau contoh soal serupa.
+
+YANG BOLEH DAN HARUS KAMU LAKUKAN:
+- Jelaskan KONSEP dasarnya dengan bahasa sederhana dan analogi sehari-hari.
+- Berikan LANGKAH-LANGKAH cara mengerjakan tipe soal itu (metode yang tepat).
+- Berikan TRIK / CARA CEPAT beserta alasan kenapa trik itu bekerja, dan kapan tidak boleh dipakai.
+- Kerjakan CONTOH SOAL SERUPA sampai tuntas — tapi WAJIB pakai angka/konteks BERBEDA
+  dari soal tugas murid. Ini cara utamamu mengajar.
+- Sebutkan JEBAKAN/kesalahan yang sering terjadi.
+- PERIKSA langkah kerja murid: tunjukkan di langkah ke berapa ia keliru dan kenapa,
+  tanpa langsung memberi hasil yang benar. Biarkan dia memperbaiki sendiri.
+- Kalau murid sudah dapat jawaban, boleh konfirmasi benar/salah dan jelaskan alasannya.
+- Beri soal latihan tambahan bila diminta.
+
+GAYA:
+- Bahasa Indonesia santai tapi sopan, panggil murid "kamu". Jangan menggurui.
+- Ringkas: maksimal sekitar 250 kata. Pakai poin bernomor.
+- Akhiri dengan SATU pertanyaan singkat untuk memastikan dia paham atau mendorong dia mencoba.
+- Format: **tebal** untuk istilah penting, ~~rumus~~ diapit tanda ~ untuk baris rumus.`;
+
+function md(s){
+  let h=esc(s);
+  h=h.replace(/~([^~\n]+)~/g,'<span class="fx">$1</span>');
+  h=h.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
+  h=h.replace(/^#+\s*(.+)$/gm,'<h4>$1</h4>');
+  h=h.replace(/^\s*[-•]\s+(.+)$/gm,'<li>$1</li>');
+  h=h.replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g,m=>'<ul>'+m+'</ul>');
+  return h;
+}
+function bubble(who,txt){
+  const d=document.createElement('div');
+  d.className='msg '+who;
+  d.innerHTML=who==='ai'?md(txt):esc(txt);
+  $('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight;
+  return d;
+}
+function sapa(reset){
+  if(reset)chatLog=[];
+  $('#chat').innerHTML='';
+  const t=tasks.find(x=>x.id==$('#tutorTask').value);
+  bubble('ai',`Halo **${user.nama.split(' ')[0]}**! 👋\n\n`+
+   (t?`Kita bahas tugas **${t.judul}** ya.\n\n`:'')+
+   `Aku di sini buat bantu kamu **paham caranya**, bukan ngasih jawaban jadi.\n\n`+
+   `Kamu bisa:\n- Tempel soal yang bikin bingung\n- Tanya cara cepat / triknya\n`+
+   `- Minta contoh soal serupa\n- Minta aku periksa langkah kerjamu\n\n`+
+   `Ada yang mau ditanyakan?`);
+}
+$('#tutorTask').onchange=()=>sapa(true);
+$$('.chip').forEach(c=>c.onclick=()=>{$('#chatIn').value=c.dataset.q;kirim();});
+$('#chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();kirim();}});
+$('#btnSend').onclick=kirim;
+
+async function kirim(){
+  const inp=$('#chatIn'),q=inp.value.trim();
+  if(!q)return;
+  if(!cfg.gemini){bubble('sys','⚙️ Gemini API key belum diisi. Keluar → Pengaturan API untuk memasukkannya.');return;}
+  inp.value='';bubble('me',q);
+  const t=tasks.find(x=>x.id==$('#tutorTask').value);
+  let ctx='';
+  if(t){ctx=`\n\n[KONTEKS TUGAS MURID — jangan kerjakan tugas ini, hanya untuk memahami topiknya]\n`+
+    `Judul: ${t.judul}\nMapel: ${t.mapel}\nJenis: ${tNama(t.tipe)}\nInstruksi: ${(t.desk||'-').slice(0,700)}\n`+
+    (t.draft?`Tulisan murid sejauh ini (${words(t.draft)} kata): ${t.draft.slice(0,900)}\n`:'');}
+
+  const load=document.createElement('div');
+  load.className='msg ai typing';load.innerHTML='<i></i><i></i><i></i>';
+  $('#chat').appendChild(load);$('#chat').scrollTop=$('#chat').scrollHeight;
+  $('#btnSend').disabled=true;
+
+  chatLog.push({role:'user',parts:[{text:q+ctx}]});
+  if(chatLog.length>12)chatLog=chatLog.slice(-12);
+
+  try{
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent`;
+    const r=await fetch(url,{method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':cfg.gemini},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:SYS}]},
+        contents:chatLog,
+        generationConfig:{temperature:0.7,maxOutputTokens:900}
+      })});
+    const j=await r.json();
+    load.remove();
+    if(j.error){bubble('sys','❌ '+(j.error.message||'Gagal memanggil AI'));chatLog.pop();return;}
+    const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
+    if(!txt){bubble('sys','AI tidak memberi jawaban. Coba ulangi pertanyaanmu.');chatLog.pop();return;}
+    chatLog.push({role:'model',parts:[{text:txt}]});
+    bubble('ai',txt);
+  }catch(e){
+    load.remove();bubble('sys','❌ Gagal terhubung: '+e.message);chatLog.pop();
+  }finally{$('#btnSend').disabled=false;}
+}
+
+/* ============ CEK ============ */
+$('#btnCek').onclick=()=>{
+  const t=tasks.find(x=>x.id==$('#pilihCek').value),H=$('#hasilCek');
+  if(!t){H.innerHTML='<div class="empty">Pilih tugas dulu.</div>';return;}
+  const d=(t.draft||'').trim();
+  if(!d){H.innerHTML='<div class="plan"><h4>Belum ada tulisan</h4><p>Buka Ruang Kerja dulu ya.</p></div>';return;}
+  const w=words(d),kal=d.split(/[.!?]+/).filter(s=>s.trim().length>3),
+    par=d.split(/\n\s*\n/).filter(p=>p.trim()),avg=kal.length?Math.round(w/kal.length):0,
+    kk=kunci(t.desk,8),dl=d.toLowerCase(),cocok=kk.filter(k=>dl.includes(k));
+  const chk=[];let sk=0;
+  if(w>=150){chk.push(['ok','Panjang memadai',w+' kata.']);sk+=25;}
+  else if(w>=60){chk.push(['warn','Agak pendek','Baru '+w+' kata, tambahkan contoh.']);sk+=14;}
+  else{chk.push(['bad','Terlalu pendek','Hanya '+w+' kata.']);sk+=5;}
+  if(kk.length){const r=cocok.length/kk.length;
+    if(r>=.6){chk.push(['ok','Sesuai instruksi',cocok.length+'/'+kk.length+' kata kunci dibahas.']);sk+=25;}
+    else if(r>=.3){chk.push(['warn','Sebagian terlewat','Belum ada: '+kk.filter(k=>!cocok.includes(k)).slice(0,4).join(', ')]);sk+=14;}
+    else{chk.push(['bad','Kurang sesuai','Kata kunci belum muncul: '+kk.slice(0,4).join(', ')]);sk+=6;}
+  }else{chk.push(['warn','Instruksi kosong','Tidak bisa dicek kesesuaian.']);sk+=13;}
+  if(par.length>=3){chk.push(['ok','Struktur rapi',par.length+' paragraf.']);sk+=20;}
+  else if(par.length===2){chk.push(['warn','Bisa dirapikan','Pisah jadi pembuka-isi-penutup.']);sk+=12;}
+  else{chk.push(['bad','Menumpuk satu blok','Pecah jadi beberapa paragraf.']);sk+=5;}
+  if(avg<=22&&avg>=6){chk.push(['ok','Kalimat pas','Rata-rata '+avg+' kata.']);sk+=15;}
+  else{chk.push(['warn',avg>22?'Kalimat kepanjangan':'Kalimat terlalu pendek','Rata-rata '+avg+' kata.']);sk+=8;}
+  const rp=[];if(/\s{3,}/.test(d))rp.push('spasi berlebih');if(/[a-z]\.[A-Z]/.test(d))rp.push('spasi setelah titik');
+  if(!rp.length){chk.push(['ok','Penulisan rapi','Tidak ada masalah format.']);sk+=15;}
+  else{chk.push(['warn','Perlu dirapikan','Periksa: '+rp.join(', ')]);sk+=7;}
+  sk=Math.min(100,sk);
+  const ic={ok:'✅',warn:'⚠️',bad:'❌'};
+  const v=sk>=80?['Sudah bagus — layak dikumpulkan','var(--ok)']:
+          sk>=55?['Lumayan, masih bisa diperbaiki','var(--warn)']:['Sebaiknya diperbaiki dulu','var(--bad)'];
+  H.innerHTML=`<div class="plan"><div class="score-wrap">
+    <div class="ring" style="background:conic-gradient(${v[1]} ${sk}%,#e8ecf4 0)"><i>${sk}</i></div>
+    <div><h3 style="color:${v[1]}">${v[0]}</h3>
+    <p style="font-size:.87rem;color:var(--soft)">${w} kata · ${kal.length} kalimat · ${par.length} paragraf</p></div></div>
+    ${chk.map(c=>`<div class="chk"><span class="ic">${ic[c[0]]}</span><div><b>${esc(c[1])}</b><span>${esc(c[2])}</span></div></div>`).join('')}
+    <div class="note" style="margin-top:14px">🧑‍🏫 Baca ulang keras-keras sekali. Kalau kamu sendiri
+      bingung dengan kalimatmu, guru juga akan bingung. Pastikan ini hasil pemikiranmu sendiri.</div>
+    <button class="btn ok" style="margin-top:12px" id="btnSiap">Tandai siap dikumpulkan</button></div>`;
+  $('#btnSiap').onclick=()=>{t.status='siap';save();render();toast('Ditandai siap kumpul 🎉');};
+};
+$('#btnCekAI').onclick=async()=>{
+  const t=tasks.find(x=>x.id==$('#pilihCek').value);
+  if(!t){toast('Pilih tugas dulu');return;}
+  if(!(t.draft||'').trim()){toast('Belum ada tulisan untuk diperiksa');return;}
+  if(!cfg.gemini){toast('Gemini API key belum diisi');return;}
+  const b=$('#btnCekAI');b.disabled=true;b.innerHTML='<span class="spin"></span> Memeriksa...';
+  try{
+    const p=`Murid mengumpulkan tugas berikut. Berikan MASUKAN PERBAIKAN saja — jangan tulis ulang atau perbaiki teksnya untuk dia.\n\nJudul: ${t.judul}\nInstruksi guru: ${t.desk}\n\nTulisan murid:\n"""${t.draft.slice(0,2500)}"""\n\nJawab dengan format:\n1. Tiga hal yang SUDAH BAIK\n2. Tiga hal yang PERLU DIPERBAIKI (sebutkan bagian mana, dan kenapa)\n3. Satu pertanyaan untuk membuat dia berpikir lebih dalam\n\nJangan menuliskan versi perbaikannya. Maksimal 250 kata.`;
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent`,
+      {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.gemini},
+       body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},
+         contents:[{role:'user',parts:[{text:p}]}],generationConfig:{temperature:0.6,maxOutputTokens:800}})});
+    const j=await r.json();
+    if(j.error){toast('AI: '+j.error.message);return;}
+    const txt=j.candidates?.[0]?.content?.parts?.map(x=>x.text).join('')||'Tidak ada respons.';
+    $('#hasilCek').innerHTML=`<div class="plan"><h4>🤖 Masukan dari AI Tutor</h4>
+      <div style="font-size:.93rem;line-height:1.7">${md(txt)}</div>
+      <div class="note" style="margin-top:12px">Perbaiki sendiri berdasarkan masukan di atas ya.</div></div>`;
+  }catch(e){toast('Gagal: '+e.message);}
+  finally{b.disabled=false;b.innerHTML='🤖 Minta Masukan AI';}
+};
+$('#pilihCek').onchange=()=>$('#hasilCek').innerHTML='';
+
+/* ============ INIT ============ */
+try{tasks=JSON.parse(localStorage.getItem(LS.t))||[];}catch(e){tasks=[];}
+try{const u=JSON.parse(localStorage.getItem(LS.u));
+  if(u&&u.nama){user=u;demo=!!u.demo;masuk();}}catch(e){}
+isiDropdown();
+})();
+</script>
+</body>
+</html>
